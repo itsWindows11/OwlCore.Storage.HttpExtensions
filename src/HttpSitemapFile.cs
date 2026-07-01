@@ -2,7 +2,7 @@ using OwlCore.Storage.System.Net.Http;
 
 namespace OwlCore.Storage.HttpExtensions;
 
-public class HttpSitemapFile(Uri uri, IFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : HttpFile(uri), IStorableChild
+public class HttpSitemapFile(Uri uri, HttpSitemapFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : HttpFile(uri), IStorableChild
 {
     /// <summary>Gets the optional last modified timestamp from the sitemap entry.</summary>
     public DateTimeOffset? LastModified { get; } = lastModified;
@@ -31,14 +31,14 @@ public class HttpSitemapFile(Uri uri, IFolder? parent, DateTimeOffset? lastModif
     /// <summary>Initializes a new sitemap file with an optional parent.</summary>
     /// <param name="uri">The file URI.</param>
     /// <param name="parent">The parent folder.</param>
-    public HttpSitemapFile(Uri uri, IFolder? parent) : this(uri, parent, null, null, null, new Dictionary<string, string>())
+    public HttpSitemapFile(Uri uri, HttpSitemapFolder? parent) : this(uri, parent, null, null, null, new Dictionary<string, string>())
     {
     }
 
     /// <summary>Initializes a new sitemap file with an optional parent.</summary>
     /// <param name="uri">The file URI string.</param>
     /// <param name="parent">The parent folder.</param>
-    public HttpSitemapFile(string uri, IFolder? parent) : this(new Uri(uri), parent)
+    public HttpSitemapFile(string uri, HttpSitemapFolder? parent) : this(new Uri(uri), parent)
     {
     }
 
@@ -49,10 +49,10 @@ public class HttpSitemapFile(Uri uri, IFolder? parent, DateTimeOffset? lastModif
     /// <param name="priority">The optional priority value.</param>
     /// <param name="changeFrequency">The optional change frequency value.</param>
     /// <param name="otherValues">Additional metadata captured from the sitemap entry.</param>
-    public HttpSitemapFile(string uri, IFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : this(new Uri(uri), parent, lastModified, priority, changeFrequency, otherValues)
+    public HttpSitemapFile(string uri, HttpSitemapFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : this(new Uri(uri), parent, lastModified, priority, changeFrequency, otherValues)
     {
     }
 
     /// <inheritdoc/>
-    public Task<IFolder?> GetParentAsync(CancellationToken cancellationToken = default) => Task.FromResult(parent);
+    public Task<IFolder?> GetParentAsync(CancellationToken cancellationToken = default) => Task.FromResult<IFolder?>(parent);
 }
