@@ -9,7 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MSTest.TestFramework" Version="4.2.3" />
     <PackageReference Include="OwlCore.Storage.CommonTests" Version="0.6.3" />
     <ProjectReference Include="..\OwlCore.Storage.HttpExtensions\OwlCore.Storage.HttpExtensions.csproj" />
   </ItemGroup>

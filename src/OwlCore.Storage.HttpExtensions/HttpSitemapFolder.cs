@@ -8,6 +8,7 @@ public partial class HttpSitemapFolder : IChildFolder
     private readonly HttpClient _httpClient;
     private readonly Uri _uri;
     private readonly HttpSitemapFolder? _parent;
+    private readonly XmlReader? _reader;
 
     /// <inheritdoc/>
     public string Id => _uri.ToString();
@@ -36,6 +37,25 @@ public partial class HttpSitemapFolder : IChildFolder
     /// <param name="uri">The sitemap URI.</param>
     public HttpSitemapFolder(HttpClient client, Uri uri)
         : this(client, uri, null, null)
+    {
+    }
+
+    /// <summary>Initializes a new instance from an HTTP or HTTPS sitemap URI and XML reader.</summary>
+    /// <param name="client">The HTTP client used for recursive child sitemap retrieval.</param>
+    /// <param name="uri">The sitemap URI.</param>
+    /// <param name="reader">The XML reader positioned on the sitemap document.</param>
+    public HttpSitemapFolder(HttpClient client, Uri uri, XmlReader reader)
+        : this(client, uri, null, null)
+    {
+        ValidateReader(reader);
+        _reader = reader;
+    }
+
+    /// <summary>Initializes a new instance from an HTTP or HTTPS sitemap URL string and XML reader.</summary>
+    /// <param name="client">The HTTP client used for recursive child sitemap retrieval.</param>
+    /// <param name="url">The sitemap URL.</param>
+    /// <param name="reader">The XML reader positioned on the sitemap document.</param>
+    public HttpSitemapFolder(HttpClient client, string url, XmlReader reader) : this(client, new Uri(url), reader)
     {
     }
 
@@ -96,6 +116,19 @@ public partial class HttpSitemapFolder : IChildFolder
         if (type == StorableType.None)
             throw new ArgumentOutOfRangeException(nameof(type), "The type must not be None.");
 
+        if (_reader is not null)
+        {
+            ValidateReader(_reader);
+
+            await foreach (var entry in SitemapXmlParser.ReadEntriesAsync(_reader, cancellationToken).ConfigureAwait(false))
+            {
+                foreach (var child in CreateEntries(entry, type))
+                    yield return child;
+            }
+
+            yield break;
+        }
+
         using var response = await _httpClient.GetAsync(_uri, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
@@ -114,19 +147,23 @@ public partial class HttpSitemapFolder : IChildFolder
 
         await foreach (var entry in SitemapXmlParser.ReadEntriesAsync(reader, cancellationToken).ConfigureAwait(false))
         {
-            var child = CreateEntry(entry);
-
-            if (child is HttpSitemapFolder)
-            {
-                if (type.HasFlag(StorableType.Folder))
-                    yield return child;
-            }
-            else if (child is HttpSitemapFile)
-            {
-                if (type.HasFlag(StorableType.File))
-                    yield return child;
-            }
+            foreach (var child in CreateEntries(entry, type))
+                yield return child;
         }
+    }
+
+    /// <summary>Validates a caller-supplied XML reader before using it for sitemap parsing.</summary>
+    /// <param name="reader">The XML reader to validate.</param>
+    private static void ValidateReader(XmlReader reader)
+    {
+        if (reader is null)
+            throw new ArgumentNullException(nameof(reader));
+
+        if (reader.Settings?.Async != true)
+            throw new ArgumentException("The XmlReader must be created with async enabled.", nameof(reader));
+
+        if (reader.ReadState != ReadState.Initial)
+            throw new ArgumentException("The XmlReader must be positioned at the beginning of the document.", nameof(reader));
     }
 
     /// <summary>Creates a sitemap folder or file from a parsed sitemap entry.</summary>
@@ -138,6 +175,26 @@ public partial class HttpSitemapFolder : IChildFolder
             return new HttpSitemapFolder(_httpClient, entry.Location, this, entry.LastModified, entry.OtherValues);
 
         return new HttpSitemapFile(entry.Location, this, entry.LastModified, entry.Priority, entry.ChangeFrequency, entry.OtherValues);
+    }
+
+    /// <summary>Creates sitemap entries and applies the requested storage type filter.</summary>
+    /// <param name="entry">The parsed sitemap entry.</param>
+    /// <param name="type">The requested storage type filter.</param>
+    /// <returns>The matching child items.</returns>
+    private IEnumerable<IStorableChild> CreateEntries(SitemapEntry entry, StorableType type)
+    {
+        var child = CreateEntry(entry);
+
+        if (child is HttpSitemapFolder)
+        {
+            if (type.HasFlag(StorableType.Folder))
+                yield return child;
+        }
+        else if (child is HttpSitemapFile)
+        {
+            if (type.HasFlag(StorableType.File))
+                yield return child;
+        }
     }
 
     /// <summary>Determines whether the specified URI points to another sitemap index or sitemap file.</summary>

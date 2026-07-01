@@ -1,4 +1,5 @@
 using OwlCore.Storage.System.Net.Http;
+using System.Xml;
 
 namespace OwlCore.Storage.HttpExtensions;
 
@@ -52,6 +53,39 @@ public class HttpSitemapFile(Uri uri, HttpSitemapFolder? parent, DateTimeOffset?
     public HttpSitemapFile(string uri, HttpSitemapFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : this(new Uri(uri), parent, lastModified, priority, changeFrequency, otherValues)
     {
     }
+
+    /// <summary>Initializes a new sitemap file from an XML reader positioned on a sitemap entry.</summary>
+    /// <param name="uri">The file URI.</param>
+    /// <param name="reader">The XML reader positioned on a sitemap entry element.</param>
+    /// <param name="parent">The parent folder.</param>
+    public HttpSitemapFile(Uri uri, XmlReader reader, HttpSitemapFolder? parent = null)
+        : this(uri, parent, GetLastModified(reader), GetPriority(reader), GetChangeFrequency(reader), GetOtherValues(reader))
+    {
+    }
+
+    /// <summary>Initializes a new sitemap file from a URI string and XML reader.</summary>
+    /// <param name="uri">The file URI string.</param>
+    /// <param name="reader">The XML reader positioned on a sitemap entry element.</param>
+    /// <param name="parent">The parent folder.</param>
+    public HttpSitemapFile(string uri, XmlReader reader, HttpSitemapFolder? parent = null) : this(new Uri(uri), reader, parent)
+    {
+    }
+
+    /// <summary>Initializes a new sitemap file from an XML reader positioned on a sitemap entry.</summary>
+    /// <param name="reader">The XML reader positioned on a sitemap entry element.</param>
+    /// <param name="parent">The parent folder.</param>
+    public HttpSitemapFile(XmlReader reader, HttpSitemapFolder? parent = null)
+        : this(GetEntry(reader), parent)
+    {
+    }
+
+    private HttpSitemapFile(SitemapEntry entry, HttpSitemapFolder? parent)
+        : this(entry.Location, parent, entry.LastModified, entry.Priority, entry.ChangeFrequency, entry.OtherValues)
+    {
+    }
+
+    private static SitemapEntry GetEntry(XmlReader reader)
+        => SitemapXmlParser.ReadEntry(reader) ?? throw new ArgumentException("The XmlReader must be positioned on a valid sitemap entry.", nameof(reader));
 
     /// <inheritdoc/>
     public Task<IFolder?> GetParentAsync(CancellationToken cancellationToken = default) => Task.FromResult<IFolder?>(parent);

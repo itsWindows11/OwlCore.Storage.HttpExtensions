@@ -77,9 +77,7 @@ internal static class SitemapXmlParser
                 if (!reader.LocalName.Equals("url", StringComparison.OrdinalIgnoreCase) && !reader.LocalName.Equals("sitemap", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                using var subtree = reader.ReadSubtree();
-                var element = XElement.Load(subtree, LoadOptions.None);
-                var entry = ParseEntry(element);
+                var entry = ReadEntry(reader);
                 if (entry is not null)
                     yield return entry;
 
@@ -132,6 +130,16 @@ internal static class SitemapXmlParser
         }
 
         return location is null ? null : new SitemapEntry(location, lastModified, priority, changeFrequency, otherValues);
+    }
+
+    /// <summary>Reads a single sitemap entry from the current XML reader position for constructor-based XML reader consumption.</summary>
+    /// <param name="reader">The XML reader positioned on a sitemap entry element.</param>
+    /// <returns>The parsed sitemap entry, or <see langword="null"/> if the entry is incomplete.</returns>
+    internal static SitemapEntry? ReadEntry(XmlReader reader)
+    {
+        using var subtree = reader.ReadSubtree();
+        var element = XElement.Load(subtree, LoadOptions.None);
+        return ParseEntry(element);
     }
 
 }
