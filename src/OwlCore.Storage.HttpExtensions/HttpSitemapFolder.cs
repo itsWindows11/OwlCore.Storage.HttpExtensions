@@ -93,6 +93,9 @@ public partial class HttpSitemapFolder : IChildFolder
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
+        if (type == StorableType.None)
+            throw new ArgumentOutOfRangeException(nameof(type), "The type must not be None.");
+
         using var response = await _httpClient.GetAsync(_uri, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
@@ -101,10 +104,29 @@ public partial class HttpSitemapFolder : IChildFolder
 #else
         using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 #endif
-        using var reader = XmlReader.Create(stream, new XmlReaderSettings { Async = true, IgnoreComments = true, IgnoreWhitespace = true });
+
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings
+        {
+            Async = true,
+            IgnoreComments = true,
+            IgnoreWhitespace = true,
+        });
 
         await foreach (var entry in SitemapXmlParser.ReadEntriesAsync(reader, cancellationToken).ConfigureAwait(false))
-            yield return CreateEntry(entry);
+        {
+            var child = CreateEntry(entry);
+
+            if (child is HttpSitemapFolder)
+            {
+                if (type.HasFlag(StorableType.Folder))
+                    yield return child;
+            }
+            else if (child is HttpSitemapFile)
+            {
+                if (type.HasFlag(StorableType.File))
+                    yield return child;
+            }
+        }
     }
 
     /// <summary>Creates a sitemap folder or file from a parsed sitemap entry.</summary>

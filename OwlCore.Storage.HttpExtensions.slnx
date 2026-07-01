@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="src/OwlCore.Storage.HttpExtensions.csproj" />
+  <Project Path="src/OwlCore.Storage.HttpExtensions.Tests/OwlCore.Storage.HttpExtensions.Tests.csproj" Id="7ddc0693-ba26-4a62-91a1-7e6323c804b1" />
+  <Project Path="src/OwlCore.Storage.HttpExtensions/OwlCore.Storage.HttpExtensions.csproj" />
 </Solution>
