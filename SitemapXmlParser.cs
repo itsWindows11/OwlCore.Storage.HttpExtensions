@@ -5,6 +5,10 @@ namespace OwlCore.Storage.HttpExtensions;
 
 internal static class SitemapXmlParser
 {
+    /// <summary>Reads sitemap entries from the current XML reader position.</summary>
+    /// <param name="reader">The XML reader positioned at the sitemap document.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An asynchronous stream of parsed sitemap entries.</returns>
     public static async IAsyncEnumerable<SitemapEntry> ReadEntriesAsync(
         XmlReader reader,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -34,6 +38,11 @@ internal static class SitemapXmlParser
         }
     }
 
+    /// <summary>Reads sitemap entries from a specific container element.</summary>
+    /// <param name="reader">The XML reader positioned at the container element.</param>
+    /// <param name="elementName">The expected child element name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An asynchronous stream of parsed sitemap entries.</returns>
     private static async IAsyncEnumerable<SitemapEntry> ReadEntryContainerAsync(
         XmlReader reader,
         string elementName,
@@ -52,6 +61,10 @@ internal static class SitemapXmlParser
         }
     }
 
+    /// <summary>Reads a single sitemap entry element.</summary>
+    /// <param name="reader">The XML reader positioned at the entry element.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The parsed sitemap entry, or <see langword="null"/> if the entry is incomplete.</returns>
     private static async Task<SitemapEntry?> ReadEntryAsync(XmlReader reader, CancellationToken cancellationToken)
     {
         Uri? location = null;
@@ -94,4 +107,5 @@ internal static class SitemapXmlParser
 
         return location is null ? null : new SitemapEntry(location, lastModified, priority, changeFrequency, otherValues);
     }
+
 }
