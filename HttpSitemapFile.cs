@@ -2,17 +2,15 @@ using OwlCore.Storage.System.Net.Http;
 
 namespace OwlCore.Storage.HttpExtensions;
 
-public class HttpSitemapFile : HttpFile, IStorableChild
+public class HttpSitemapFile(Uri uri, IFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : HttpFile(uri), IStorableChild
 {
-    private readonly IFolder? _parent;
+    public DateTimeOffset? LastModified { get; } = lastModified;
 
-    public DateTimeOffset? LastModified { get; }
+    public decimal? Priority { get; } = priority;
 
-    public decimal? Priority { get; }
+    public string? ChangeFrequency { get; } = changeFrequency;
 
-    public string? ChangeFrequency { get; }
-
-    public IReadOnlyDictionary<string, string> OtherValues { get; }
+    public IReadOnlyDictionary<string, string> OtherValues { get; } = otherValues;
 
     public HttpSitemapFile(Uri uri) : this(uri, null)
     {
@@ -30,18 +28,9 @@ public class HttpSitemapFile : HttpFile, IStorableChild
     {
     }
 
-    public HttpSitemapFile(Uri uri, IFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : base(uri)
-    {
-        _parent = parent;
-        LastModified = lastModified;
-        Priority = priority;
-        ChangeFrequency = changeFrequency;
-        OtherValues = otherValues;
-    }
-
     public HttpSitemapFile(string uri, IFolder? parent, DateTimeOffset? lastModified, decimal? priority, string? changeFrequency, IReadOnlyDictionary<string, string> otherValues) : this(new Uri(uri), parent, lastModified, priority, changeFrequency, otherValues)
     {
     }
 
-    public Task<IFolder?> GetParentAsync(CancellationToken cancellationToken = default) => Task.FromResult(_parent);
+    public Task<IFolder?> GetParentAsync(CancellationToken cancellationToken = default) => Task.FromResult(parent);
 }
